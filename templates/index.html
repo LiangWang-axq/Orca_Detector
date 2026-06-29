@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <title>AquaEar · 水下目标声音分类识别系统</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --bg: #06151c;
+            --card: rgba(7,28,37,0.92);
+            --panel: rgba(255,255,255,0.05);
+            --border: rgba(158,208,218,0.22);
+            --accent: #0e7490;
+            --ink: #ffffff;
+            --text: #d8edf1;
+            --text2: #9bc8d0;
+            --success: #087f5b;
+            --warn: #b7791f;
+            --danger: #c2413a;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background:
+                linear-gradient(180deg, rgba(14,116,144,0.08), transparent 280px),
+                var(--bg);
+            color: var(--text);
+            font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+            min-height: 100vh;
+        }
+        .navbar {
+            background: rgba(3,19,27,0.92);
+            border-bottom: 1px solid var(--border);
+            backdrop-filter: blur(10px);
+        }
+        .navbar .container-fluid { min-height: 64px; }
+        .brand-mark {
+            width: 34px;
+            height: 34px;
+            border: 1px solid var(--accent);
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 0.75rem;
+            position: relative;
+        }
+        .brand-mark::before,
+        .brand-mark::after {
+            content: "";
+            position: absolute;
+            border: 1px solid var(--accent);
+            border-left-color: transparent;
+            border-bottom-color: transparent;
+            border-radius: 50%;
+        }
+        .brand-mark::before { width: 18px; height: 18px; }
+        .brand-mark::after { width: 8px; height: 8px; background: var(--accent); border-color: var(--accent); }
+        .navbar-brand { color: var(--ink) !important; font-weight: 700; font-size: 1.2rem; letter-spacing: 0; }
+        .navbar-subtitle { display: block; margin-top: 2px; color: var(--text2); font-size: 0.78rem; }
+        .system-pill {
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text2);
+            border-radius: 999px;
+            padding: 0.35rem 0.75rem;
+            font-size: 0.78rem;
+            white-space: nowrap;
+        }
+        .card {
+            background: rgba(7,28,37,0.92);
+            border: 1px solid rgba(158,208,218,0.22);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+            color: #d8edf1;
+        }
+        .card-header {
+            background: rgba(255,255,255,0.05);
+            border-bottom: 1px solid rgba(158,208,218,0.22);
+            color: #ffffff;
+            font-weight: 650;
+            padding: 0.78rem 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.55rem;
+        }
+        .card-header > span { display: inline-flex; align-items: center; gap: 0.55rem; }
+        .stat-box { text-align: left; padding: 1rem; min-height: 104px; }
+        .stat-value { font-size: 2rem; line-height: 1; font-weight: 750; color: #ffffff; }
+        .stat-label { font-size: 0.76rem; color: #9bc8d0; margin-top: 0.5rem; letter-spacing: 0; }
+        .btn {
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+        }
+        .btn-primary { background: var(--accent); border-color: var(--accent); font-weight: 600; color: #fff; }
+        .btn-primary:hover { background: #155e75; border-color: #155e75; }
+        .btn-success { background: var(--success); border-color: var(--success); color: #fff; }
+        .btn-success:hover { background: #06694c; border-color: #06694c; }
+        .btn-outline { background: transparent; border: 1px solid rgba(158,208,218,0.35); color: #d8edf1; }
+        .btn-outline:hover { background: rgba(117,215,232,0.12); color: #ffffff; border-color: rgba(117,215,232,0.50); }
+        .progress { background: rgba(117,215,232,0.16); height: 8px; border-radius: 4px; }
+        .progress-bar { background: linear-gradient(90deg, #75d7e8, #45f0b2); border-radius: 4px; }
+        .log-console {
+            background: #102a33;
+            color: #99f6d2;
+            font-family: Consolas, "SFMono-Regular", monospace;
+            font-size: 0.78rem;
+            padding: 0.85rem;
+            border-radius: 6px;
+            max-height: 300px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            line-height: 1.45;
+            border: 1px solid #244653;
+        }
+        .form-select, .form-control { background: rgba(255,255,255,0.08); color: #e7f8fb; border-color: rgba(158,208,218,0.25); }
+        .form-select:focus, .form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 0.15rem rgba(8,145,178,0.2); }
+        .form-select option { color: #102a33; }
+        .table { --bs-table-bg: transparent; --bs-table-color: #d8edf1; --bs-table-striped-color: #d8edf1; }
+        .table-striped > tbody > tr:nth-of-type(odd) { --bs-table-accent-bg: rgba(255,255,255,0.04); --bs-table-color-type: #d8edf1; }
+        .table-striped > tbody > tr:nth-of-type(even) { --bs-table-color-type: #d8edf1; }
+        .text-muted { color: #9bc8d0 !important; }
+        .badge { border-radius: 999px; font-weight: 600; }
+        .species-tag { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 0.72rem; margin: 1px; border: 1px solid currentColor; background: rgba(255,255,255,0.10); color: #d8edf1; }
+        .tag-fish { color: #087f5b; }
+        .tag-vessel { color: #2563eb; }
+        .tag-submarine { color: #6d5bd0; }
+        .tag-equipment { color: #b7791f; }
+        .tag-background { color: #64748b; }
+        .tag-other { color: #64748b; }
+        .result-file {
+            border-bottom: 1px solid var(--border);
+            padding: 0.5rem 0;
+            display: flex;
+            gap: 0.55rem;
+            align-items: flex-start;
+        }
+        .result-file:last-child { border-bottom: 0; }
+        .feature-state { display: inline-flex; align-items: center; gap: 0.35rem; }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            border: 1px solid currentColor;
+        }
+        .status-ready { color: var(--success); }
+        .status-missing { color: var(--danger); }
+        .prediction-row { border: 1px solid var(--border); border-radius: 6px; padding: 0.6rem 0.7rem; margin-bottom: 0.55rem; background: var(--panel); }
+        .line-icon {
+            width: 16px;
+            height: 16px;
+            display: inline-block;
+            flex: 0 0 16px;
+            color: currentColor;
+            position: relative;
+        }
+        .line-icon::before,
+        .line-icon::after { content: ""; position: absolute; box-sizing: border-box; }
+        .icon-target::before { inset: 2px; border: 1.5px solid currentColor; border-radius: 50%; }
+        .icon-target::after { left: 7px; top: 0; width: 2px; height: 16px; border-left: 1.5px solid currentColor; box-shadow: -7px 7px 0 -0.75px currentColor, 7px 7px 0 -0.75px currentColor; }
+        .icon-play::before { left: 4px; top: 3px; width: 8px; height: 10px; border: 1.5px solid currentColor; clip-path: polygon(0 0, 100% 50%, 0 100%); }
+        .icon-stop::before { inset: 3px; border: 1.5px solid currentColor; border-radius: 2px; }
+        .icon-chart::before { left: 2px; right: 1px; bottom: 2px; height: 10px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; }
+        .icon-chart::after { left: 4px; top: 5px; width: 10px; height: 7px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: skew(-28deg); }
+        .icon-test::before { inset: 2px 4px 6px 4px; border: 1.5px solid currentColor; border-radius: 50%; }
+        .icon-test::after { left: 7px; top: 9px; width: 2px; height: 5px; border-left: 1.5px solid currentColor; box-shadow: -3px 4px 0 0 currentColor, 3px 4px 0 0 currentColor; }
+        .icon-audio::before { left: 2px; top: 5px; width: 12px; height: 6px; border-top: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; border-radius: 50%; }
+        .icon-wave::before { left: 1px; top: 4px; width: 14px; height: 8px; border-top: 1.5px solid currentColor; border-radius: 50%; }
+        .icon-wave::after { left: 1px; top: 4px; width: 14px; height: 8px; border-bottom: 1.5px solid currentColor; border-radius: 50%; }
+        .icon-refresh::before { inset: 2px; border: 1.5px solid currentColor; border-left-color: transparent; border-radius: 50%; }
+        .icon-refresh::after { right: 1px; top: 2px; width: 5px; height: 5px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(20deg); }
+        .icon-file::before { left: 3px; top: 1px; width: 10px; height: 14px; border: 1.5px solid currentColor; border-radius: 2px; }
+        .icon-file::after { right: 3px; top: 1px; width: 5px; height: 5px; border-left: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; background: var(--card); }
+        canvas { max-height: 350px; }
+        .badge-acc { font-size: 1.5rem; font-weight: 800; }
+        @media (max-width: 767.98px) {
+            .navbar .container-fluid { align-items: flex-start !important; gap: 0.75rem; }
+            .system-pill { align-self: flex-start; }
+        }
+        body {
+            background:
+                radial-gradient(circle at 18% 12%, rgba(14,116,144,0.34), transparent 28rem),
+                radial-gradient(circle at 84% 4%, rgba(8,127,91,0.20), transparent 24rem),
+                linear-gradient(135deg, #06151c 0%, #0a222c 46%, #102a33 100%);
+            color: #d8edf1;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            background-image:
+                linear-gradient(rgba(216,237,241,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(216,237,241,0.035) 1px, transparent 1px);
+            background-size: 44px 44px;
+            mask-image: linear-gradient(180deg, rgba(0,0,0,0.9), rgba(0,0,0,0.25));
+        }
+        .mission-shell {
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 236px minmax(0, 1fr);
+        }
+        .mission-rail {
+            min-height: 100vh;
+            padding: 1.35rem 1rem;
+            border-right: 1px solid rgba(158,208,218,0.20);
+            background: rgba(3,19,27,0.74);
+            backdrop-filter: blur(14px);
+            position: sticky;
+            top: 0;
+            align-self: start;
+        }
+        .rail-brand {
+            display: flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding-bottom: 1.2rem;
+            border-bottom: 1px solid rgba(158,208,218,0.18);
+        }
+        .rail-mark {
+            width: 42px;
+            height: 42px;
+            border: 1px solid #75d7e8;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            position: relative;
+            color: #75d7e8;
+        }
+        .rail-mark::before,
+        .rail-mark::after {
+            content: "";
+            position: absolute;
+            border: 1px solid currentColor;
+            border-left-color: transparent;
+            border-bottom-color: transparent;
+            border-radius: 50%;
+        }
+        .rail-mark::before { width: 25px; height: 25px; }
+        .rail-mark::after { width: 9px; height: 9px; background: currentColor; border-color: currentColor; }
+        .rail-title { margin: 0; color: #ffffff; font-size: 0.95rem; font-weight: 750; line-height: 1.25; }
+        .rail-subtitle { color: #8fb8c0; font-size: 0.72rem; margin-top: 0.2rem; }
+        .rail-nav {
+            display: grid;
+            gap: 0.62rem;
+            margin: 1.25rem 0;
+        }
+        .rail-link {
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 0.72rem;
+            color: #b7d6dd;
+            text-decoration: none;
+            border: 1px solid rgba(158,208,218,0.16);
+            background: rgba(255,255,255,0.03);
+            border-radius: 8px;
+            padding: 0.72rem 0.78rem;
+            font-size: 0.84rem;
+            position: relative;
+            overflow: hidden;
+            transition: border-color 160ms ease, background 160ms ease, color 160ms ease, transform 160ms ease;
+        }
+        .rail-link::before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 9px;
+            bottom: 9px;
+            width: 2px;
+            border-radius: 999px;
+            background: transparent;
+        }
+        .rail-link .line-icon { color: #75d7e8; }
+        .rail-link-copy {
+            min-width: 0;
+            display: grid;
+            gap: 0.12rem;
+        }
+        .rail-link-title {
+            color: inherit;
+            font-weight: 720;
+            line-height: 1.2;
+        }
+        .rail-link-meta {
+            color: #7faab3;
+            font-size: 0.68rem;
+            line-height: 1.2;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .rail-link:hover,
+        .rail-link:focus-visible {
+            color: #ffffff;
+            border-color: rgba(117,215,232,0.54);
+            background: rgba(117,215,232,0.08);
+            transform: translateX(2px);
+            outline: none;
+        }
+        .rail-link.is-active {
+            color: #ffffff;
+            border-color: rgba(117,215,232,0.68);
+            background: linear-gradient(90deg, rgba(117,215,232,0.18), rgba(255,255,255,0.05));
+            box-shadow: inset 0 0 0 1px rgba(117,215,232,0.08);
+        }
+        .rail-link.is-active::before { background: #75d7e8; }
+        .rail-link.is-active .rail-link-meta { color: #aee8f0; }
+        .rail-link.is-active .line-icon { color: #ffffff; }
+        .rail-status {
+            border: 1px solid rgba(117,215,232,0.20);
+            border-radius: 8px;
+            padding: 0.85rem;
+            background: rgba(117,215,232,0.06);
+        }
+        .rail-status-title {
+            color: #ffffff;
+            font-size: 0.75rem;
+            margin-bottom: 0.55rem;
+            font-weight: 720;
+        }
+        .rail-status-line {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.7rem;
+            color: #9bc8d0;
+            font-size: 0.72rem;
+            padding: 0.3rem 0;
+        }
+        .rail-status-line > span:last-child {
+            min-width: 36px;
+            text-align: center;
+            color: #e7f8fb;
+        }
+        .mission-main {
+            min-width: 0;
+            padding: 1.2rem;
+        }
+        .sonar-hero {
+            border: 1px solid rgba(158,208,218,0.23);
+            border-radius: 8px;
+            min-height: 212px;
+            padding: 1.3rem;
+            display: grid;
+            grid-template-columns: minmax(0, 1.2fr) minmax(260px, 0.8fr);
+            gap: 1rem;
+            background:
+                linear-gradient(90deg, rgba(6,21,28,0.95), rgba(14,116,144,0.34)),
+                radial-gradient(circle at 78% 48%, rgba(117,215,232,0.24), transparent 15rem);
+            position: relative;
+            overflow: hidden;
+        }
+        .sonar-hero::before {
+            content: "";
+            position: absolute;
+            width: 420px;
+            height: 420px;
+            right: -110px;
+            top: -104px;
+            border-radius: 50%;
+            background:
+                repeating-radial-gradient(circle, rgba(117,215,232,0.34) 0 1px, transparent 1px 34px),
+                conic-gradient(from -20deg, transparent 0deg, rgba(117,215,232,0.35) 48deg, transparent 100deg);
+            opacity: 0.9;
+            animation: sonarSweep 9s linear infinite;
+        }
+        .sonar-hero > * { position: relative; z-index: 1; }
+        .hero-kicker {
+            color: #75d7e8;
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0;
+            margin-bottom: 0.6rem;
+        }
+        .hero-title {
+            color: #ffffff;
+            font-size: clamp(1.8rem, 4vw, 3.4rem);
+            line-height: 1;
+            font-weight: 800;
+            margin: 0;
+        }
+        .hero-copy {
+            color: #aacfd6;
+            max-width: 720px;
+            margin: 0.8rem 0 0;
+        }
+        .hero-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.65rem;
+            align-self: end;
+        }
+        .metric-tile {
+            min-height: 82px;
+            padding: 0.85rem;
+            border: 1px solid rgba(158,208,218,0.22);
+            border-radius: 8px;
+            background: rgba(255,255,255,0.06);
+        }
+        .metric-value { color: #ffffff; font-size: 1.75rem; font-weight: 800; line-height: 1; }
+        .metric-label { color: #9bc8d0; font-size: 0.74rem; margin-top: 0.45rem; }
+        .mission-overview {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 0.8rem;
+            margin-top: 1rem;
+        }
+        .overview-card {
+            min-width: 0;
+            border: 1px solid rgba(158,208,218,0.23);
+            border-radius: 8px;
+            background: rgba(7,28,37,0.74);
+            box-shadow: 0 18px 38px rgba(0,0,0,0.16);
+            overflow: hidden;
+        }
+        .overview-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.7rem;
+            padding: 0.72rem 0.78rem;
+            border-bottom: 1px solid rgba(158,208,218,0.18);
+            color: #ffffff;
+            font-size: 0.82rem;
+            font-weight: 750;
+        }
+        .overview-body {
+            display: grid;
+            gap: 0.52rem;
+            padding: 0.78rem;
+        }
+        .overview-line {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 0.7rem;
+            min-width: 0;
+            color: #9bc8d0;
+            font-size: 0.74rem;
+        }
+        .overview-line span:last-child {
+            color: #e7f8fb;
+            font-weight: 650;
+            text-align: right;
+            min-width: 0;
+            overflow-wrap: anywhere;
+        }
+        .overview-path {
+            font-family: Consolas, "SFMono-Regular", monospace;
+            font-size: 0.68rem;
+            line-height: 1.35;
+        }
+        .overview-status {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+        .command-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.65fr);
+            gap: 1rem;
+            margin-top: 1rem;
+            align-items: start;
+        }
+        .training-workbench {
+            display: grid;
+            grid-template-columns: minmax(360px, 0.82fr) minmax(520px, 1.18fr);
+            gap: 1rem;
+            margin-top: 1rem;
+            align-items: start;
+        }
+        .task-stack {
+            display: grid;
+            gap: 1rem;
+        }
+        .task-panel,
+        .data-panel {
+            border: 1px solid rgba(158,208,218,0.22);
+            border-radius: 8px;
+            background: rgba(7,28,37,0.92);
+            color: #d8edf1;
+            box-shadow: 0 22px 42px rgba(0,0,0,0.18);
+            overflow: hidden;
+        }
+        .panel-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.95rem 1rem;
+            border-bottom: 1px solid rgba(158,208,218,0.22);
+            background: rgba(255,255,255,0.05);
+        }
+        .panel-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.55rem;
+            margin: 0;
+            font-size: 0.98rem;
+            font-weight: 750;
+        }
+        .panel-note { color: #9bc8d0; font-size: 0.76rem; }
+        .panel-body { padding: 1rem; }
+        .control-grid {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 0.75rem;
+            align-items: end;
+        }
+        .control-span-2 { grid-column: span 2; }
+        .control-span-3 { grid-column: span 3; }
+        .control-span-4 { grid-column: span 4; }
+        .control-span-5 { grid-column: span 5; }
+        .control-span-6 { grid-column: span 6; }
+        .control-span-12 { grid-column: span 12; }
+        .form-label { color: #9bc8d0; font-weight: 650; }
+        .form-select,
+        .form-control {
+            border-radius: 7px;
+            border-color: rgba(72,105,116,0.28);
+        }
+        .btn { min-height: 32px; }
+        .log-console {
+            max-height: 260px;
+            border-radius: 7px;
+            background: #03131b;
+            border-color: rgba(117,215,232,0.24);
+        }
+        .progress { background: rgba(117,215,232,0.16); }
+        .progress-bar { background: linear-gradient(90deg, #75d7e8, #45f0b2); }
+        .training-workbench #chart-card {
+            align-self: stretch;
+        }
+        .chart-shell { min-height: 420px; height: 52vh; max-height: 560px; padding: 1rem; }
+        .chart-shell canvas { width: 100% !important; height: 100% !important; }
+        .side-stack {
+            display: grid;
+            gap: 1rem;
+        }
+        .data-panel .panel-body {
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        .species-tag {
+            background: rgba(255,255,255,0.10);
+            border-radius: 5px;
+        }
+        .status-dot {
+            background: currentColor;
+            box-shadow: 0 0 0 3px rgba(8,127,91,0.12);
+        }
+        .status-missing .status-dot { box-shadow: 0 0 0 3px rgba(194,65,58,0.10); }
+        .feature-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.9rem;
+            color: inherit;
+        }
+        .result-file { color: #9bc8d0; }
+        .prediction-row { background: rgba(117,215,232,0.10); border: 1px solid rgba(158,208,218,0.22); }
+        .table { margin-bottom: 0; }
+        @keyframes sonarSweep {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @media (max-width: 1100px) {
+            .mission-shell { grid-template-columns: 1fr; }
+            .mission-rail { position: relative; min-height: auto; border-right: 0; border-bottom: 1px solid rgba(158,208,218,0.20); }
+            .rail-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+            .sonar-hero,
+            .mission-overview,
+            .training-workbench,
+            .command-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 760px) {
+            .mission-main { padding: 0.75rem; }
+            .rail-nav { grid-template-columns: 1fr 1fr; }
+            .sonar-hero { padding: 1rem; }
+            .hero-metrics { grid-template-columns: 1fr 1fr; }
+            .chart-shell { min-height: 320px; height: 56vh; max-height: 440px; padding: 0.75rem; }
+            .control-span-2,
+            .control-span-3,
+            .control-span-4,
+            .control-span-5,
+            .control-span-6 { grid-column: span 12; }
+        }
+    </style>
+</head>
+<body>
+<div class="mission-shell">
+    <aside class="mission-rail">
+        <div class="rail-brand">
+            <span class="rail-mark" aria-hidden="true"></span>
+            <div>
+                <h1 class="rail-title">AquaEar</h1>
+                <div class="rail-subtitle">Underwater acoustic monitor</div>
+            </div>
+        </div>
+        <nav class="rail-nav" aria-label="任务导航">
+            <a class="rail-link is-active" href="#mission-train" data-rail-link aria-current="page">
+                <span class="line-icon icon-target" aria-hidden="true"></span>
+                <span class="rail-link-copy">
+                    <span class="rail-link-title">训练任务</span>
+                    <span class="rail-link-meta">模型与实验范围</span>
+                </span>
+            </a>
+            <a class="rail-link" href="#mission-infer" data-rail-link>
+                <span class="line-icon icon-test" aria-hidden="true"></span>
+                <span class="rail-link-copy">
+                    <span class="rail-link-title">模型测试</span>
+                    <span class="rail-link-meta">报告与权重结果</span>
+                </span>
+            </a>
+            <a class="rail-link" href="#mission-predict" data-rail-link>
+                <span class="line-icon icon-audio" aria-hidden="true"></span>
+                <span class="rail-link-copy">
+                    <span class="rail-link-title">单音频预测</span>
+                    <span class="rail-link-meta">WAV Top-K 候选</span>
+                </span>
+            </a>
+            <a class="rail-link" href="#mission-data" data-rail-link>
+                <span class="line-icon icon-wave" aria-hidden="true"></span>
+                <span class="rail-link-copy">
+                    <span class="rail-link-title">数据状态</span>
+                    <span class="rail-link-meta">特征与结果文件</span>
+                </span>
+            </a>
+        </nav>
+        <div class="rail-status">
+            <div class="rail-status-title">系统巡检</div>
+            <div class="rail-status-line"><span>训练</span><span id="training-badge" class="badge bg-secondary">空闲</span></div>
+            <div class="rail-status-line"><span>特征</span><span id="feature-status">检查中...</span></div>
+        </div>
+    </aside>
+
+    <main class="mission-main">
+        <section class="sonar-hero">
+            <div>
+                <div class="hero-kicker">Underwater sound intelligence platform</div>
+                <h2 class="hero-title">AquaEar</h2>
+                <p class="hero-copy">集中完成特征检查、模型训练、模型测试与单音频预测。</p>
+            </div>
+            <div class="hero-metrics" id="stats-row">
+                <div class="metric-tile"><div class="metric-value" id="stat-species">--</div><div class="metric-label">目标类别数</div></div>
+                <div class="metric-tile"><div class="metric-value" id="stat-files">--</div><div class="metric-label">音频文件</div></div>
+                <div class="metric-tile"><div class="metric-value" id="stat-duration">--</div><div class="metric-label">总时长 (分钟)</div></div>
+                <div class="metric-tile"><div class="metric-value text-success" id="stat-accuracy">--</div><div class="metric-label">最佳准确率</div></div>
+            </div>
+        </section>
+
+        <section class="mission-overview" id="mission-overview" aria-label="训练与测试总览">
+            <article class="overview-card">
+                <div class="overview-head">
+                    <span><span class="line-icon icon-target" aria-hidden="true"></span>训练配置</span>
+                    <span class="overview-status status-ready"><span class="status-dot" aria-hidden="true"></span>待提交</span>
+                </div>
+                <div class="overview-body">
+                    <div class="overview-line"><span>模型</span><span id="overview-train-model">--</span></div>
+                    <div class="overview-line"><span>实验范围</span><span id="overview-train-scope">--</span></div>
+                    <div class="overview-line"><span>参数</span><span id="overview-train-params">--</span></div>
+                    <div class="overview-line"><span>输出命名</span><span class="overview-path" id="overview-train-weight">--</span></div>
+                </div>
+            </article>
+            <article class="overview-card">
+                <div class="overview-head">
+                    <span><span class="line-icon icon-chart" aria-hidden="true"></span>训练进度</span>
+                    <span id="overview-train-status" class="overview-status status-missing"><span class="status-dot" aria-hidden="true"></span>空闲</span>
+                </div>
+                <div class="overview-body">
+                    <div class="overview-line"><span>进度</span><span id="overview-train-progress">0%</span></div>
+                    <div class="overview-line"><span>轮次</span><span id="overview-train-epoch">Epoch 0/0</span></div>
+                    <div class="overview-line"><span>最近指标</span><span id="overview-train-metrics">等待训练数据</span></div>
+                </div>
+            </article>
+            <article class="overview-card">
+                <div class="overview-head">
+                    <span><span class="line-icon icon-test" aria-hidden="true"></span>测试配置</span>
+                    <span id="overview-infer-status" class="overview-status status-missing"><span class="status-dot" aria-hidden="true"></span>待运行</span>
+                </div>
+                <div class="overview-body">
+                    <div class="overview-line"><span>模型</span><span id="overview-infer-model">--</span></div>
+                    <div class="overview-line"><span>实验范围</span><span id="overview-infer-scope">--</span></div>
+                    <div class="overview-line"><span>报告状态</span><span id="overview-infer-report">等待测试</span></div>
+                </div>
+            </article>
+            <article class="overview-card">
+                <div class="overview-head">
+                    <span><span class="line-icon icon-file" aria-hidden="true"></span>最近测试</span>
+                    <span class="overview-status status-ready"><span class="status-dot" aria-hidden="true"></span>结果</span>
+                </div>
+                <div class="overview-body">
+                    <div class="overview-line"><span>准确率</span><span id="overview-infer-accuracy">--</span></div>
+                    <div class="overview-line"><span>分类指标</span><span id="overview-infer-classes">--</span></div>
+                    <div class="overview-line"><span>加载权重</span><span class="overview-path" id="overview-infer-weight-path">运行测试后显示</span></div>
+                </div>
+            </article>
+        </section>
+
+        <div class="training-workbench">
+            <section class="task-stack">
+                <article class="task-panel dark-panel" id="mission-train">
+                    <div class="panel-head">
+                        <h3 class="panel-title"><span class="line-icon icon-target" aria-hidden="true"></span>训练任务</h3>
+                        <span class="panel-note">选择模型与训练方案，启动新的声学分类实验</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="control-grid mb-3">
+                            <div class="control-span-3">
+                                <label class="form-label small">模型</label>
+                                <select class="form-select form-select-sm" id="model-select">
+                                    <option value="logreg">LogReg</option>
+                                    <option value="vggish" selected>VGGish</option>
+                                </select>
+                            </div>
+                            <div class="control-span-3">
+                                <label class="form-label small">实验范围</label>
+                                <select class="form-select form-select-sm" id="train-experiment-scope">
+                                    <option value="fish_only" selected>鱼类</option>
+                                    <option value="fish_vessel">鱼类 + 船舶</option>
+                                </select>
+                            </div>
+                            <div class="control-span-2">
+                                <label class="form-label small">Epochs</label>
+                                <input class="form-control form-control-sm" id="epochs-input" value="100" type="number" min="1" max="500">
+                            </div>
+                            <div class="control-span-2">
+                                <label class="form-label small">Batch Size</label>
+                                <input class="form-control form-control-sm" id="batch-input" value="64" type="number" min="8" max="256">
+                            </div>
+                            <div class="control-span-2">
+                                <button class="btn btn-primary btn-sm w-100" id="btn-train" onclick="startTraining()"><span class="line-icon icon-play" aria-hidden="true"></span>训练</button>
+                                <button class="btn btn-outline btn-sm w-100 d-none" id="btn-stop" onclick="stopTraining()"><span class="line-icon icon-stop" aria-hidden="true"></span>停止</button>
+                            </div>
+                        </div>
+                        <div class="progress mb-2 d-none" id="train-progress-wrap">
+                            <div class="progress-bar" id="train-progress-bar" style="width:0%"></div>
+                        </div>
+                        <div class="d-flex justify-content-between small text-muted mb-2 d-none" id="train-epoch-info">
+                            <span id="epoch-text">Epoch 0/0</span><span id="progress-text">0%</span>
+                        </div>
+                        <div class="log-console" id="train-log">等待训练开始...</div>
+                    </div>
+                </article>
+            </section>
+
+            <article class="task-panel" id="chart-card">
+                <div class="panel-head">
+                    <h3 class="panel-title"><span class="line-icon icon-chart" aria-hidden="true"></span>训练曲线</h3>
+                    <span class="panel-note">Loss 与 Accuracy 实时轨迹</span>
+                </div>
+                <div class="chart-shell"><canvas id="trainChart"></canvas></div>
+            </article>
+        </div>
+
+        <div class="command-grid">
+            <section class="task-stack">
+                <article class="task-panel" id="mission-infer">
+                    <div class="panel-head">
+                        <h3 class="panel-title"><span class="line-icon icon-test" aria-hidden="true"></span>模型测试</h3>
+                        <span class="panel-note">使用当前默认模型产物生成分类报告</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="control-grid">
+                            <div class="control-span-4">
+                                <label class="form-label small text-muted">选择模型</label>
+                                <select class="form-select form-select-sm" id="infer-model">
+                                    <option value="vggish">VGGish</option>
+                                    <option value="logreg">LogReg</option>
+                                </select>
+                            </div>
+                            <div class="control-span-4">
+                                <label class="form-label small text-muted">实验范围</label>
+                                <select class="form-select form-select-sm" id="infer-experiment-scope">
+                                    <option value="fish_only" selected>鱼类</option>
+                                    <option value="fish_vessel">鱼类+船舶</option>
+                                </select>
+                            </div>
+                            <div class="control-span-3">
+                                <button class="btn btn-success btn-sm w-100" onclick="runInference()"><span class="line-icon icon-play" aria-hidden="true"></span>运行测试</button>
+                            </div>
+                            <div class="control-span-12">
+                                <span class="badge-acc text-success" id="infer-accuracy">--</span>
+                                <small class="text-muted ms-2" id="infer-status"></small>
+                            </div>
+                        </div>
+                        <div class="mt-3 table-responsive" style="max-height:300px;overflow-y:auto;">
+                            <table class="table table-sm table-striped small d-none" id="infer-table">
+                                <thead><tr><th>目标类别</th><th>精确率</th><th>召回率</th><th>F1</th><th>样本</th></tr></thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="task-panel" id="mission-predict">
+                    <div class="panel-head">
+                        <h3 class="panel-title"><span class="line-icon icon-audio" aria-hidden="true"></span>单音频预测</h3>
+                        <span class="panel-note">上传 WAV 文件并返回 Top-K 候选</span>
+                    </div>
+                    <div class="panel-body">
+                        <div class="control-grid">
+                            <div class="control-span-4">
+                                <label class="form-label small text-muted">WAV 音频文件</label>
+                                <input class="form-control form-control-sm" id="predict-file" type="file" accept=".wav,audio/wav">
+                            </div>
+                            <div class="control-span-2">
+                                <label class="form-label small text-muted">模型</label>
+                                <select class="form-select form-select-sm" id="predict-model">
+                                    <option value="vggish">VGGish</option>
+                                    <option value="logreg">LogReg</option>
+                                </select>
+                            </div>
+                            <div class="control-span-2">
+                                <label class="form-label small text-muted">实验范围</label>
+                                <select class="form-select form-select-sm" id="predict-experiment-scope">
+                                    <option value="fish_only" selected>鱼类</option>
+                                    <option value="fish_vessel">鱼类+船舶</option>
+                                </select>
+                            </div>
+                            <div class="control-span-2">
+                                <label class="form-label small text-muted">Top-K</label>
+                                <input class="form-control form-control-sm" id="predict-top-k" value="3" type="number" min="1" max="10">
+                            </div>
+                            <div class="control-span-2">
+                                <button class="btn btn-primary btn-sm w-100" onclick="predictFile()">预测</button>
+                            </div>
+                        </div>
+                        <div class="mt-3 small" id="predict-result"></div>
+                    </div>
+                </article>
+            </section>
+
+            <aside class="side-stack" id="mission-data">
+                <section class="data-panel">
+                    <div class="panel-head">
+                        <h3 class="panel-title"><span class="line-icon icon-wave" aria-hidden="true"></span>特征提取</h3>
+                    </div>
+                    <div class="panel-body">
+                        <button class="btn btn-outline btn-sm w-100 mb-3" onclick="extractFeatures()"><span class="line-icon icon-refresh" aria-hidden="true"></span>重新提取</button>
+                        <div class="feature-row small">
+                            <span>TRAIN: <b id="feat-train">--</b></span>
+                            <span>VAL: <b id="feat-val">--</b></span>
+                            <span>TEST: <b id="feat-test">--</b></span>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="data-panel">
+                    <div class="panel-head">
+                        <h3 class="panel-title"><span class="line-icon icon-audio" aria-hidden="true"></span>目标类别分布</h3>
+                    </div>
+                    <div class="panel-body"><div id="species-list"></div></div>
+                </section>
+
+                <section class="data-panel">
+                    <div class="panel-head">
+                        <h3 class="panel-title"><span class="line-icon icon-wave" aria-hidden="true"></span>近期训练</h3>
+                    </div>
+                    <div class="panel-body"><div id="results-list" class="small"></div></div>
+                </section>
+            </aside>
+        </div>
+    </main>
+</div>
+
+<script>
+// ========== Global State ==========
+let trainChart = null;
+let pollInterval = null;
+let latestTrainingState = null;
+let latestInferenceSummary = null;
+
+const PROFILE_LABELS = {
+    fish_only: '鱼类',
+    fish_vessel: '鱼类+船舶'
+};
+
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    }[ch]));
+}
+
+function safeTargetType(value) {
+    const allowed = ['fish', 'vessel', 'submarine', 'equipment', 'background', 'other'];
+    return allowed.includes(value) ? value : 'other';
+}
+
+function setText(elementId, value) {
+    const el = document.getElementById(elementId);
+    if (el) el.textContent = value;
+}
+
+function setStatus(elementId, label, statusClass) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    el.className = `overview-status ${statusClass}`;
+    el.innerHTML = `<span class="status-dot" aria-hidden="true"></span>${escapeHtml(label)}`;
+}
+
+function selectedOptionText(elementId, fallback = '--') {
+    const el = document.getElementById(elementId);
+    if (!el) return fallback;
+    const selected = el.options && el.selectedIndex >= 0 ? el.options[el.selectedIndex] : null;
+    return selected ? selected.textContent.trim() : (el.value || fallback);
+}
+
+function selectedProfileLabel(elementId) {
+    const el = document.getElementById(elementId);
+    if (!el) return '--';
+    return PROFILE_LABELS[el.value] || selectedOptionText(elementId);
+}
+
+function trainingWeightName(model, weightProfile) {
+    if (!model || !weightProfile) return '--';
+    return `results/${model}/weights.best.${weightProfile}.hdf5`;
+}
+
+function formatPercent(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '--';
+    return `${number.toFixed(1)}%`;
+}
+
+function formatUnitPercent(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '--';
+    return `${(number * 100).toFixed(1)}%`;
+}
+
+function lastValue(values) {
+    return Array.isArray(values) && values.length > 0 ? values[values.length - 1] : null;
+}
+
+function countReportClasses(report) {
+    if (!report || typeof report !== 'object') return 0;
+    return Object.keys(report).filter(k =>
+        !['accuracy', 'macro avg', 'weighted avg'].includes(k)
+        && report[k]
+        && typeof report[k] === 'object'
+    ).length;
+}
+
+function updateMissionOverview() {
+    const trainModel = document.getElementById('model-select')?.value || '--';
+    const trainProfile = document.getElementById('train-experiment-scope')?.value || '';
+    const epochs = document.getElementById('epochs-input')?.value || '--';
+    const batch = document.getElementById('batch-input')?.value || '--';
+    const inferModel = document.getElementById('infer-model')?.value || '--';
+    const inferProfile = document.getElementById('infer-experiment-scope')?.value || '';
+
+    setText('overview-train-model', selectedOptionText('model-select'));
+    setText('overview-train-scope', selectedProfileLabel('train-experiment-scope'));
+    setText('overview-train-params', `Epoch ${epochs} · Batch ${batch}`);
+    setText('overview-train-weight', trainingWeightName(trainModel, trainProfile));
+    setText('overview-infer-model', selectedOptionText('infer-model'));
+    setText('overview-infer-scope', selectedProfileLabel('infer-experiment-scope'));
+
+    const trainState = latestTrainingState || {};
+    const trainRunning = Boolean(trainState.running);
+    const trainError = Boolean(trainState.error);
+    const trainComplete = Boolean(trainState.complete);
+    const trainLabel = trainRunning ? '训练中' : trainError ? '失败' : trainComplete ? '完成' : '空闲';
+    const trainClass = trainRunning ? 'status-ready' : trainError ? 'status-missing' : 'status-ready';
+    const progress = Number.isFinite(Number(trainState.progress)) ? Number(trainState.progress) : 0;
+    const epoch = Number.isFinite(Number(trainState.epoch)) ? Number(trainState.epoch) : 0;
+    const maxEpochs = Number.isFinite(Number(trainState.max_epochs)) ? Number(trainState.max_epochs) : 0;
+    const lastValAccuracy = lastValue(trainState.history?.val_accuracy);
+    const lastValLoss = lastValue(trainState.history?.val_loss);
+    const metrics = lastValAccuracy === null && lastValLoss === null
+        ? '等待训练数据'
+        : `验证准确率 ${formatUnitPercent(lastValAccuracy)} · 验证损失 ${lastValLoss === null ? '--' : Number(lastValLoss).toFixed(4)}`;
+
+    setStatus('overview-train-status', trainLabel, trainClass);
+    setText('overview-train-progress', `${progress}%`);
+    setText('overview-train-epoch', `Epoch ${epoch}/${maxEpochs}`);
+    setText('overview-train-metrics', metrics);
+
+    const inferState = latestInferenceSummary || {};
+    const inferStatus = inferState.status || '待运行';
+    const inferClass = inferStatus === '测试失败' ? 'status-missing' : 'status-ready';
+    const classCount = countReportClasses(inferState.structured);
+
+    setStatus('overview-infer-status', inferStatus, inferClass);
+    setText('overview-infer-report', classCount > 0 ? `已生成 ${classCount} 类指标` : '等待测试');
+    setText('overview-infer-accuracy', inferState.accuracy === undefined ? '--' : formatPercent(inferState.accuracy));
+    setText('overview-infer-classes', classCount > 0 ? `${classCount} 类` : '--');
+    setText('overview-infer-weight-path', inferState.weight_path || '运行测试后显示');
+}
+
+function bindMissionOverviewControls() {
+    ['model-select', 'train-experiment-scope', 'epochs-input', 'batch-input'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', updateMissionOverview);
+        el.addEventListener('change', updateMissionOverview);
+    });
+
+    ['infer-model', 'infer-experiment-scope'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('change', () => {
+            latestInferenceSummary = null;
+            updateMissionOverview();
+        });
+    });
+}
+
+function bindRailNavigation() {
+    const links = Array.from(document.querySelectorAll('[data-rail-link]'));
+    if (links.length === 0) return;
+
+    const activate = (hash) => {
+        const targetHash = hash || links[0].getAttribute('href');
+        links.forEach(link => {
+            const isActive = link.getAttribute('href') === targetHash;
+            link.classList.toggle('is-active', isActive);
+            if (isActive) {
+                link.setAttribute('aria-current', 'page');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+    };
+
+    links.forEach(link => {
+        link.addEventListener('click', () => {
+            activate(link.getAttribute('href'));
+        });
+    });
+
+    window.addEventListener('hashchange', () => activate(window.location.hash));
+    const hasMatchingHash = links.some(link => link.getAttribute('href') === window.location.hash);
+    activate(hasMatchingHash ? window.location.hash : links[0].getAttribute('href'));
+}
+
+// ========== Init ==========
+document.addEventListener('DOMContentLoaded', () => {
+    bindRailNavigation();
+    bindMissionOverviewControls();
+    updateMissionOverview();
+    loadDataSummary();
+    loadFeatureStatus();
+    loadModels();
+    loadResults();
+});
+
+// ========== Data APIs ==========
+async function loadDataSummary() {
+    const r = await fetch('/api/data/summary');
+    const d = await r.json();
+    document.getElementById('stat-species').textContent = d.total_classes;
+    document.getElementById('stat-files').textContent = d.total_files;
+    document.getElementById('stat-duration').textContent = d.total_duration_min;
+    
+    let html = '';
+    d.labels.forEach(l => {
+        const displayName = l.display_name || l.name;
+        const targetTypeName = l.target_type_name || l.target_type;
+        html += `<div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="species-tag tag-${safeTargetType(l.target_type)}">${escapeHtml(displayName)}</span>
+            <span class="small text-muted">${escapeHtml(targetTypeName)} · ${escapeHtml(l.count)}文件 / ${escapeHtml(l.duration)}秒</span>
+        </div>`;
+    });
+    document.getElementById('species-list').innerHTML = html;
+}
+
+async function loadFeatureStatus() {
+    const r = await fetch('/api/data/features');
+    const d = await r.json();
+    renderFeatureState('feat-train', d.TRAIN);
+    renderFeatureState('feat-val', d.VALIDATE);
+    renderFeatureState('feat-test', d.TEST);
+    document.getElementById('feature-status').textContent = d.TRAIN.exists ? '已提取' : '未提取';
+}
+
+function renderFeatureState(elementId, state) {
+    const el = document.getElementById(elementId);
+    const exists = Boolean(state && state.exists);
+    const label = exists ? `${escapeHtml(state.size_mb)}MB` : '缺失';
+    const statusClass = exists ? 'status-ready' : 'status-missing';
+    el.innerHTML = `<span class="feature-state ${statusClass}"><span class="status-dot" aria-hidden="true"></span>${label}</span>`;
+}
+
+async function loadModels() {
+    try {
+        const r = await fetch('/api/models');
+        const models = await r.json();
+        if (!Array.isArray(models) || models.length === 0) return;
+        if (models[0].accuracy) {
+            document.getElementById('stat-accuracy').textContent = models[0].accuracy + '%';
+        }
+        populateModelSelector('infer-model', models);
+        populateModelSelector('predict-model', models);
+        updateMissionOverview();
+    } catch (error) {
+        console.warn('模型列表加载失败', error);
+    }
+}
+
+function populateModelSelector(selectId, models) {
+    if (!Array.isArray(models) || models.length === 0) return;
+    const sel = document.getElementById(selectId);
+    if (!sel) return;
+    const previousValue = sel.value;
+    const options = models
+        .map(m => {
+            const name = String(m.name ?? '');
+            if (!name) return '';
+            const accuracy = m.accuracy ?? '?';
+            return `<option value="${escapeHtml(name)}">${escapeHtml(name.toUpperCase())}</option>`;
+        })
+        .filter(Boolean);
+    if (options.length === 0) return;
+    sel.innerHTML = options.join('');
+    if ([...sel.options].some(o => o.value === previousValue)) {
+        sel.value = previousValue;
+    }
+}
+
+async function loadResults() {
+    try {
+        const r = await fetch('/api/latest-results');
+        const runs = await r.json();
+        const safeRuns = Array.isArray(runs) ? runs : [];
+        document.getElementById('results-list').innerHTML = safeRuns.map(run => {
+            const acc = run.val_accuracy !== null ? `${run.val_accuracy}%` : '--';
+            const loss = run.val_loss !== null ? run.val_loss.toFixed(4) : '--';
+            const profileLabel = PROFILE_LABELS[run.profile] || run.profile;
+            const accClass = run.val_accuracy >= 90 ? 'text-success' : run.val_accuracy >= 70 ? 'text-warning' : '';
+            return `<div class="result-file">
+                <span class="line-icon icon-wave" aria-hidden="true"></span>
+                <div>
+                    <span><b>${escapeHtml(run.model.toUpperCase())}</b> · ${escapeHtml(profileLabel)}</span>
+                    <br>
+                    <small>准确率 <span class="${accClass} fw-bold">${acc}</span> · 损失 ${loss} · ${escapeHtml(run.date)}</small>
+                </div>
+            </div>`;
+        }).join('') || '<span class="text-muted">暂无训练记录</span>';
+    } catch (error) {
+        document.getElementById('results-list').innerHTML = '<span class="text-muted">训练记录加载失败</span>';
+    }
+}
+
+// ========== Feature Extraction ==========
+async function extractFeatures() {
+    if (!confirm('重新提取特征？这将覆盖已有特征文件。')) return;
+    const r = await fetch('/api/features', { method: 'POST' });
+    const d = await r.json();
+    if (d.error) { alert(d.error); return; }
+    pollFeatureStatus();
+}
+
+async function pollFeatureStatus() {
+    const logEl = document.getElementById('train-log');
+    const r = await fetch('/api/train/status');
+    const s = await r.json();
+    logEl.textContent = s.logs.join('\n');
+    logEl.scrollTop = logEl.scrollHeight;
+    if (s.running) setTimeout(pollFeatureStatus, 2000);
+    else { loadFeatureStatus(); logEl.textContent += '\n特征提取完成。'; }
+}
+
+// ========== Training ==========
+async function startTraining() {
+    const model = document.getElementById('model-select').value;
+    const weightProfile = document.getElementById('train-experiment-scope').value;
+    const epochs = document.getElementById('epochs-input').value;
+    const batch = document.getElementById('batch-input').value;
+    
+    const r = await fetch('/api/train', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+            model_name: model,
+            weight_profile: weightProfile,
+            epochs: parseInt(epochs),
+            batch_size: parseInt(batch)
+        })
+    });
+    const d = await r.json();
+    if (d.error) { alert(d.error); return; }
+    
+    document.getElementById('btn-train').classList.add('d-none');
+    document.getElementById('btn-stop').classList.remove('d-none');
+    document.getElementById('train-progress-wrap').classList.remove('d-none');
+    document.getElementById('train-epoch-info').classList.remove('d-none');
+    document.getElementById('training-badge').textContent = '训练中';
+    document.getElementById('training-badge').className = 'badge bg-warning';
+    document.getElementById('training-badge').title = '';
+    document.getElementById('chart-card').classList.remove('d-none');
+    latestTrainingState = {
+        running: true,
+        progress: 0,
+        epoch: 0,
+        max_epochs: parseInt(epochs, 10) || 0,
+        history: { loss: [], val_loss: [], accuracy: [], val_accuracy: [] }
+    };
+    updateMissionOverview();
+    
+    pollTrainingStatus();
+}
+
+function stopTraining() {
+    fetch('/api/train/stop', { method: 'POST' });
+}
+
+async function pollTrainingStatus() {
+    const r = await fetch('/api/train/status');
+    const s = await r.json();
+    latestTrainingState = s;
+    
+    document.getElementById('train-progress-bar').style.width = s.progress + '%';
+    document.getElementById('epoch-text').textContent = `Epoch ${s.epoch}/${s.max_epochs}`;
+    document.getElementById('progress-text').textContent = s.progress + '%';
+    
+    const logEl = document.getElementById('train-log');
+    logEl.textContent = s.logs.slice(-30).join('\n');
+    logEl.scrollTop = logEl.scrollHeight;
+    
+    // Update chart
+    if (s.history.loss.length > 0) updateChart(s.history);
+    updateMissionOverview();
+    
+    if (s.running) {
+        pollInterval = setTimeout(pollTrainingStatus, 1000);
+    } else {
+        document.getElementById('btn-train').classList.remove('d-none');
+        document.getElementById('btn-stop').classList.add('d-none');
+        document.getElementById('training-badge').textContent = s.error ? '失败' : '完成';
+        document.getElementById('training-badge').className = s.error ? 'badge bg-danger' : 'badge bg-success';
+        document.getElementById('training-badge').title = '';
+        loadModels();
+    }
+}
+
+function updateChart(history) {
+    const ctx = document.getElementById('trainChart').getContext('2d');
+    if (trainChart) trainChart.destroy();
+    
+    trainChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: history.loss.map((_, i) => i + 1),
+            datasets: [
+                { label: '训练损失', data: history.loss, borderColor: '#06b6d4', backgroundColor: 'transparent', tension: 0.3, pointRadius: 0 },
+                { label: '验证损失', data: history.val_loss, borderColor: '#ef4444', backgroundColor: 'transparent', tension: 0.3, pointRadius: 0 },
+                { label: '训练准确率', data: history.accuracy.map(v => v * 100), borderColor: '#10b981', backgroundColor: 'transparent', tension: 0.3, pointRadius: 0, yAxisID: 'y1' },
+                { label: '验证准确率', data: history.val_accuracy.map(v => v * 100), borderColor: '#f59e0b', backgroundColor: 'transparent', tension: 0.3, pointRadius: 0, yAxisID: 'y1' },
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
+            layout: { padding: { top: 8, right: 8, bottom: 4, left: 4 } },
+            scales: {
+                y: { type: 'linear', position: 'left', title: { display: true, text: 'Loss', font: { size: 11, weight: '600' }, color: '#9bc8d0' }, grid: { color: 'rgba(158,208,218,0.15)' }, ticks: { color: '#9bc8d0', font: { size: 11 } } },
+                y1: { type: 'linear', position: 'right', title: { display: true, text: 'Accuracy %', font: { size: 11, weight: '600' }, color: '#9bc8d0' }, min: 0, max: 100, grid: { display: false }, ticks: { color: '#9bc8d0', font: { size: 11 } } },
+                x: { ticks: { color: '#9bc8d0', font: { size: 11 } }, grid: { color: 'rgba(158,208,218,0.15)' } }
+            },
+            plugins: { legend: { labels: { color: '#d8edf1', boxWidth: 16, boxHeight: 2, padding: 14, font: { size: 11 } } } }
+        }
+    });
+}
+
+// ========== Inference ==========
+async function runInference() {
+    const model = document.getElementById('infer-model').value;
+    const weightProfile = document.getElementById('infer-experiment-scope').value;
+    const statusEl = document.getElementById('infer-status');
+    statusEl.textContent = '运行中...';
+    latestInferenceSummary = { status: '运行中' };
+    updateMissionOverview();
+    
+    try {
+        const r = await fetch('/api/infer', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                model_name: model,
+                weight_profile: weightProfile
+            })
+        });
+        const d = await r.json();
+        
+        if (d.error) {
+            statusEl.textContent = `失败：${d.error}`;
+            latestInferenceSummary = { status: '测试失败' };
+            updateMissionOverview();
+            alert(d.error);
+            return;
+        }
+        
+        document.getElementById('infer-accuracy').textContent = (d.accuracy || '?') + '%';
+        statusEl.textContent = '测试完成';
+        latestInferenceSummary = {
+            status: '测试完成',
+            accuracy: d.accuracy,
+            structured: d.structured,
+            weight_label: d.weight_label,
+            weight_path: d.weight_path
+        };
+        updateMissionOverview();
+        
+        // Populate table
+        if (d.structured) {
+            const tb = document.getElementById('infer-table');
+            tb.classList.remove('d-none');
+            const tbody = tb.querySelector('tbody');
+            tbody.innerHTML = '';
+            
+            // Get per-class metrics (skip 'accuracy', 'macro avg', 'weighted avg')
+            const report = d.structured;
+            const classes = Object.keys(report).filter(k => 
+                !['accuracy', 'macro avg', 'weighted avg'].includes(k) && report[k] && typeof report[k] === 'object'
+            );
+            
+            tbody.innerHTML = classes.map(cls => {
+                const m = report[cls];
+                const f1 = m['f1-score'];
+                const color = f1 >= 0.95 ? 'text-success' : f1 >= 0.8 ? 'text-warning' : 'text-danger';
+                return `<tr>
+                    <td>${escapeHtml(cls)}</td>
+                    <td>${(m.precision*100).toFixed(1)}%</td>
+                    <td>${(m.recall*100).toFixed(1)}%</td>
+                    <td class="${color} fw-bold">${(f1*100).toFixed(1)}%</td>
+                    <td>${escapeHtml(m.support)}</td>
+                </tr>`;
+            }).join('');
+        }
+        
+        loadResults();
+        loadModels();
+    } catch (error) {
+        statusEl.textContent = '测试失败，请稍后重试';
+        latestInferenceSummary = { status: '测试失败' };
+        updateMissionOverview();
+    }
+}
+
+// ========== Single File Prediction ==========
+async function predictFile() {
+    const fileInput = document.getElementById('predict-file');
+    const resultEl = document.getElementById('predict-result');
+    if (!fileInput.files || fileInput.files.length === 0) {
+        alert('请先选择 wav 音频文件');
+        return;
+    }
+
+    const topKInput = document.getElementById('predict-top-k');
+    const topK = Math.min(10, Math.max(1, parseInt(topKInput.value, 10) || 3));
+    topKInput.value = topK;
+
+    const form = new FormData();
+    form.append('audio_file', fileInput.files[0]);
+    form.append('model_name', document.getElementById('predict-model').value);
+    form.append('weight_profile', document.getElementById('predict-experiment-scope').value);
+    form.append('top_k', topK);
+
+    resultEl.className = 'mt-3 small text-muted';
+    resultEl.textContent = '预测中...';
+
+    try {
+        const r = await fetch('/api/predict-file', { method: 'POST', body: form });
+        const d = await r.json();
+
+        if (d.error) {
+            resultEl.className = 'mt-3 small text-danger';
+            resultEl.textContent = d.error;
+            return;
+        }
+
+        const predictions = Array.isArray(d.top_k) ? d.top_k : [];
+        const rows = predictions.map((item, index) => {
+            const probability = Number(item.probability);
+            const percent = Number.isFinite(probability) ? `${(probability * 100).toFixed(2)}%` : '--';
+            return `<div class="prediction-row d-flex justify-content-between align-items-center">
+                <span><b>Top ${index + 1}</b> ${escapeHtml(item.display_name || item.label)}</span>
+                <span class="text-muted">${escapeHtml(item.target_type_name)} · ${percent}</span>
+            </div>`;
+        }).join('') || '<div class="text-muted">暂无预测结果</div>';
+
+        resultEl.className = 'mt-3 small';
+        const scopeLabel = d.weight_label ? ` · ${escapeHtml(d.weight_label)}` : '';
+        resultEl.innerHTML = `<div class="text-muted mb-2">${escapeHtml(d.filename || fileInput.files[0].name)} · ${escapeHtml((d.model_name || document.getElementById('predict-model').value).toUpperCase())}${scopeLabel}</div>${rows}`;
+    } catch (error) {
+        resultEl.className = 'mt-3 small text-danger';
+        resultEl.textContent = '预测请求失败，请稍后重试';
+    }
+}
+</script>
+</body>
+</html>

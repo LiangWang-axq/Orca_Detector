@@ -1,0 +1,58 @@
+{
+  "default_type": "fish",
+  "target_types": {
+    "fish": "鱼类目标",
+    "vessel": "船只目标",
+    "submarine": "潜艇目标",
+    "equipment": "水下设备",
+    "background": "背景噪声",
+    "other": "其他目标"
+  },
+  "classes": {
+    "DS3500_A": {
+      "display_name": "DS3500 A类船只",
+      "target_type": "vessel",
+      "enabled": true
+    },
+    "DS3500_B": {
+      "display_name": "DS3500 B类船只",
+      "target_type": "vessel",
+      "enabled": true
+    },
+    "DS3500_C": {
+      "display_name": "DS3500 C类船只",
+      "target_type": "vessel",
+      "enabled": true
+    },
+    "DS3500_D": {
+      "display_name": "DS3500 D类船只",
+      "target_type": "vessel",
+      "enabled": true
+    },
+    "DS3500_E": {
+      "display_name": "DS3500 环境噪声",
+      "target_type": "background",
+      "enabled": true
+    },
+    "Qiandao_UUV": {
+      "display_name": "QiandaoEar22 UUV潜航器",
+      "target_type": "submarine",
+      "enabled": true
+    },
+    "Qiandao_SpeedBoat": {
+      "display_name": "QiandaoEar22 快艇",
+      "target_type": "vessel",
+      "enabled": true
+    },
+    "Qiandao_KaiYuan": {
+      "display_name": "QiandaoEar22 开元号船只",
+      "target_type": "vessel",
+      "enabled": true
+    },
+    "Qiandao_Noise": {
+      "display_name": "QiandaoEar22 背景噪声",
+      "target_type": "background",
+      "enabled": true
+    }
+  }
+}
